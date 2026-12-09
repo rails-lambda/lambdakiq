@@ -2,6 +2,12 @@
 
 See this http://keepachangelog.com link for information on how we want this formatted.
 
+## Unreleased
+
+### Fixed
+
+- FIFO queues no longer drop ActiveJob `retry_on` retries. A job re-enqueued after it has run reused its job id as the `message_deduplication_id`, so SQS discarded it as a duplicate within the 5 minute deduplication window and the retry never ran. Retries now run, and like any re-enqueued message they join the back of their FIFO message group, so a retry can run after newer jobs in the same group.
+
 ## v2.4.0
 
 ### Added

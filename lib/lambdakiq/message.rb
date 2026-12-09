@@ -37,9 +37,17 @@ module Lambdakiq
     def message_params_fifo
       if queue.fifo?
         { message_group_id: message_group_id,
-          message_deduplication_id: job.job_id }
+          message_deduplication_id: message_deduplication_id }
       else
         {}
+      end
+    end
+
+    def message_deduplication_id
+      @message_deduplication_id ||= if job.executions.zero?
+        job.job_id
+      else
+        SecureRandom.uuid
       end
     end
 
