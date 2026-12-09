@@ -273,6 +273,7 @@ Please share how you are using CloudWatch to monitor and/or alert on your Active
 
 - Simulate `delay_seconds` for ActiveJob's wait by using visibility timeouts under the hood. We still cap it to non-FIFO's 15 minutes.
 - Set both the messages `message_group_id` and `message_deduplication_id` to the unique job id provided by ActiveJob. The group id can be customized per job with the `message_group_id` option.
+- Give a job re-enqueued after it has run (e.g. by ActiveJob's `retry_on`) a new `message_deduplication_id`, so FIFO deduplication does not drop the retry.
 
 **Can I Use Multiple Queues?** - Yes. Nothing is stopping you from creating any number of queues and/or functions to process them. Your subclasses can use ActiveJob's `queue_as` method as needed. This is an easy way to handle job priorities too.
 

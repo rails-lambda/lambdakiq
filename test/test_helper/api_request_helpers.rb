@@ -25,6 +25,12 @@ module TestHelper
       end
     end
 
+    def sent_messages
+      api_requests.select do |r|
+        r[:operation_name] == :send_message
+      end
+    end
+
     def sent_message_params
       sent_message[:params]
     end

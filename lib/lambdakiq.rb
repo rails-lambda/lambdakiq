@@ -1,5 +1,6 @@
 require 'json'
 require 'digest'
+require 'securerandom'
 require 'active_job'
 require 'active_job/queue_adapters'
 require 'active_support/all'

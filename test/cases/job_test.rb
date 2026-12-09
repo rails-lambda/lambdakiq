@@ -236,6 +236,35 @@ class JobTest < LambdakiqSpec
     expect(logger).must_include 'Error performing TestHelper::Jobs::ErrorJobOneRetry'
   end
 
+  it 'must re-enqueue `retry_on` retries with a new deduplication id so fifo queues do not drop them' do
+    event = event_basic job_class: 'TestHelper::Jobs::RetryOnJob'
+    response = Lambdakiq::Job.handler(event)
+    assert_response response, failures: false
+    expect(delete_message).must_be :present?
+    expect(perform_buffer_last_value).must_equal 'RetryOnJob with: "test"'
+    expect(sent_message_body['job_id']).must_equal '527cd37e-08f4-4aa8-9834-a46220cdc5a3'
+    expect(sent_message_params[:message_group_id]).must_equal '527cd37e-08f4-4aa8-9834-a46220cdc5a3'
+    expect(sent_message_params[:message_deduplication_id]).wont_equal '527cd37e-08f4-4aa8-9834-a46220cdc5a3'
+  end
+
+  it 'must give every `retry_on` retry its own deduplication id until retry_on gives up' do
+    Lambdakiq::Job.handler(event_basic(job_class: 'TestHelper::Jobs::RetryOnJob'))
+    first_retry = sent_message_params
+    Lambdakiq::Job.handler(event_basic(body: first_retry[:message_body]))
+    second_retry = sent_message_params
+    expect(second_retry[:message_deduplication_id]).wont_equal first_retry[:message_deduplication_id]
+    response = Lambdakiq::Job.handler(event_basic(body: second_retry[:message_body]))
+    assert_response response, failures: true
+    expect(sent_messages.length).must_equal 2
+  end
+
+  it 'must keep `retry_on` deduplication ids within the 128 char sqs limit for job ids already at that limit' do
+    body = JSON.parse(event_basic(job_class: 'TestHelper::Jobs::RetryOnJob')['Records'][0]['body'])
+    body['job_id'] = 'a' * 128
+    Lambdakiq::Job.handler(event_basic(body: JSON.dump(body)))
+    expect(sent_message_params[:message_deduplication_id].length).must_be :<=, 128
+  end
+
   private
 
   def job(event: event_basic)
